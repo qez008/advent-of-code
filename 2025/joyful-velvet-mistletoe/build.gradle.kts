@@ -18,4 +18,6 @@ dependencies {
     implementation("org.jgrapht:jgrapht-core:1.5.2")
     // https://mvnrepository.com/artifact/com.squareup.okhttp3/okhttp
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
+    // https://mvnrepository.com/artifact/org.ojalgo/ojalgo
+    implementation("org.ojalgo:ojalgo:56.1.1")
 }

@@ -9,42 +9,42 @@ import java.util.stream.Collectors;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 
-public class D09 extends PuzzleSolver<List<Vec2<Long>>> {
+public class D09 extends PuzzleSolver<List<Vec2<Integer>>> {
 
-    @Override public List<Vec2<Long>> parseInput() {
+    @Override public List<Vec2<Integer>> parseInput() {
         return InputUtil
                 .getInput(9)
                 .stream()
                 .map(line -> {
                     var splitLine = line.split(",");
                     return new Vec2<>(
-                            Long.parseLong(splitLine[0]),
-                            Long.parseLong(splitLine[1])
+                            Integer.parseInt(splitLine[0]),
+                            Integer.parseInt(splitLine[1])
                     );
                 })
                 .toList();
     }
 
-    @Override public long part1(List<Vec2<Long>> redTiles) {
+    @Override public long part1(List<Vec2<Integer>> redTiles) {
         return allRectangles(redTiles).getFirst().area();
     }
 
     // too low: 1568156
-    @Override public long part2(List<Vec2<Long>> redTiles) {
+    @Override public long part2(List<Vec2<Integer>> redTiles) {
         var allX = redTiles.stream().map(Vec2::x).collect(Collectors.toSet());
         var allY = redTiles.stream().map(Vec2::y).collect(Collectors.toSet());
 
         var uniqueX = allX.stream().sorted().toList();
         var uniqueY = allY.stream().sorted().toList();
 
-        var xMap = new HashMap<Long, Long>();
-        var yMap = new HashMap<Long, Long>();
+        var xMap = new HashMap<Integer, Integer>();
+        var yMap = new HashMap<Integer, Integer>();
 
         for (var i = 0; i < uniqueX.size(); i++) {
-            xMap.put(uniqueX.get(i), (long) i);
+            xMap.put(uniqueX.get(i), i);
         }
         for (var i = 0; i < uniqueY.size(); i++) {
-            yMap.put(uniqueY.get(i), (long) i);
+            yMap.put(uniqueY.get(i), i);
         }
 
         var grid = new char[uniqueY.size()][uniqueX.size()];
@@ -59,7 +59,7 @@ public class D09 extends PuzzleSolver<List<Vec2<Long>>> {
                 .map(p -> {
                     var y = yMap.get(p.y());
                     var x = xMap.get(p.x());
-                    grid[y.intValue()][x.intValue()] = '#';
+                    grid[y][x] = '#';
                     return new Vec2<>(x, y);
                 })
                 .toList();
@@ -67,16 +67,16 @@ public class D09 extends PuzzleSolver<List<Vec2<Long>>> {
         var a = zPoints.getLast();
         for (var b : zPoints) {
             if (a.x().equals(b.x())) {
-                var minY = min(a.y().intValue(), b.y().intValue());
-                var maxY = max(a.y().intValue(), b.y().intValue());
+                var minY = min(a.y(), b.y());
+                var maxY = max(a.y(), b.y());
                 for (int y = minY; y <= maxY; y++) {
-                    grid[y][a.x().intValue()] = '#';
+                    grid[y][a.x()] = '#';
                 }
             } else if (a.y().equals(b.y())) {
-                var minX = min(a.x().intValue(), b.x().intValue());
-                var maxX = max(a.x().intValue(), b.x().intValue());
+                var minX = min(a.x(), b.x());
+                var maxX = max(a.x(), b.x());
                 for (int x = minX; x <= maxX; x++) {
-                    grid[a.y().intValue()][x] = '#';
+                    grid[a.y()][x] = '#';
                 }
             }
             a = b;
@@ -92,13 +92,13 @@ public class D09 extends PuzzleSolver<List<Vec2<Long>>> {
                 .area();
     }
 
-    private boolean isEnclosed(FloorRect rect, char[][] grid, Map<Long, Long> xMap, Map<Long, Long> yMap) {
+    private boolean isEnclosed(FloorRect rect, char[][] grid, Map<Integer, Integer> xMap, Map<Integer, Integer> yMap) {
         var a = rect.a();
         var b = rect.b();
-        var x1 = (int) min(xMap.get(a.x()), xMap.get(b.x()));
-        var x2 = (int) max(xMap.get(a.x()), xMap.get(b.x()));
-        var y1 = (int) min(yMap.get(a.y()), yMap.get(b.y()));
-        var y2 = (int) max(yMap.get(a.y()), yMap.get(b.y()));
+        var x1 = min(xMap.get(a.x()), xMap.get(b.x()));
+        var x2 = max(xMap.get(a.x()), xMap.get(b.x()));
+        var y1 = min(yMap.get(a.y()), yMap.get(b.y()));
+        var y2 = max(yMap.get(a.y()), yMap.get(b.y()));
 
         for (var x = x1; x <= x2; x++) {
             if (grid[y1][x] == '.' || grid[y2][x] == '.') return false;
@@ -135,9 +135,9 @@ public class D09 extends PuzzleSolver<List<Vec2<Long>>> {
         }
     }
 
-    record FloorRect(Vec2<Long> a, Vec2<Long> b, long area) {}
+    record FloorRect(Vec2<Integer> a, Vec2<Integer> b, long area) {}
 
-    private static List<FloorRect> allRectangles(List<Vec2<Long>> redTiles) {
+    private static List<FloorRect> allRectangles(List<Vec2<Integer>> redTiles) {
         var rects = new ArrayList<FloorRect>();
         for (var i = 0; i < redTiles.size(); i++) {
             var a = redTiles.get(i);
@@ -151,9 +151,9 @@ public class D09 extends PuzzleSolver<List<Vec2<Long>>> {
         return rects;
     }
 
-    private static long calculateArea(Vec2<Long> a, Vec2<Long> b) {
+    private static long calculateArea(Vec2<Integer> a, Vec2<Integer> b) {
         var w = Math.abs(b.x() - a.x()) + 1;
         var h = Math.abs(b.y() - a.y()) + 1;
-        return w * h;
+        return (long) w * h;
     }
 }
