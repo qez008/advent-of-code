@@ -1,8 +1,8 @@
-package aoc.puzzles.twentyfive;
+package aoc.common;
 
 import static java.lang.IO.println;
 
-abstract class PuzzleSolver<Input> {
+public abstract class PuzzleSolver<Input> {
 
     public abstract Input parseInput();
     public abstract long part1(Input input);

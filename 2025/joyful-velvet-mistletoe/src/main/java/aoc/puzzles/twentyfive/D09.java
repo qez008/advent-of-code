@@ -2,6 +2,7 @@ package aoc.puzzles.twentyfive;
 
 import aoc.common.InputUtil;
 import aoc.common.Vec2;
+import aoc.common.PuzzleSolver;
 
 import java.util.*;
 import java.util.stream.Collectors;

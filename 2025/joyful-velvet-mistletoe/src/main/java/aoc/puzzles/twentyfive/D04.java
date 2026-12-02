@@ -3,6 +3,7 @@ package aoc.puzzles.twentyfive;
 import aoc.common.GridUtil;
 import aoc.common.Index2D;
 import aoc.common.InputUtil;
+import aoc.common.PuzzleSolver;
 import io.vavr.control.Try;
 
 import java.util.List;

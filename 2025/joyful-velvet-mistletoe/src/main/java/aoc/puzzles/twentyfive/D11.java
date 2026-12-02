@@ -1,6 +1,7 @@
 package aoc.puzzles.twentyfive;
 
 import aoc.common.InputUtil;
+import aoc.common.PuzzleSolver;
 import org.jgrapht.Graph;
 import org.jgrapht.alg.shortestpath.AllDirectedPaths;
 import org.jgrapht.graph.DefaultEdge;

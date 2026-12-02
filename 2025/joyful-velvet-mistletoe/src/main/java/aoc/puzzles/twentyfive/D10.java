@@ -2,6 +2,7 @@ package aoc.puzzles.twentyfive;
 
 import aoc.common.IlpSolver;
 import aoc.common.InputUtil;
+import aoc.common.PuzzleSolver;
 
 import java.util.*;
 import java.util.regex.MatchResult;

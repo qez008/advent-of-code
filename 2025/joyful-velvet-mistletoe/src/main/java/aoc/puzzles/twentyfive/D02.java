@@ -1,6 +1,7 @@
 package aoc.puzzles.twentyfive;
 
 import aoc.common.InputUtil;
+import aoc.common.PuzzleSolver;
 
 import java.util.Arrays;
 import java.util.List;

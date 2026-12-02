@@ -2,6 +2,7 @@ package aoc.puzzles.twentyfive;
 
 import aoc.common.InputUtil;
 import aoc.common.Longerval;
+import aoc.common.PuzzleSolver;
 
 import java.util.ArrayList;
 import java.util.HashSet;
