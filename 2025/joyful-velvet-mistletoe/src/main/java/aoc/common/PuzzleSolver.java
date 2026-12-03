@@ -12,5 +12,6 @@ public abstract class PuzzleSolver<Input> {
         var input = parseInput();
         println("p1=" + part1(input));
         println("p2=" + part2(input));
+        IO.println(this.getClass().getPackageName());
     }
 }

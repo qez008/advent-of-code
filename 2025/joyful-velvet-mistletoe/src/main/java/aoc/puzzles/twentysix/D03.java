@@ -1,19 +1,18 @@
 package aoc.puzzles.twentysix;
 
-import aoc.common.InputUtil;
-import aoc.common.PuzzleSolver;
+import aoc.common.PuzzleSolverV2;
 import org.joml.Vector2i;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
-public class D03 extends PuzzleSolver<Set<Vector2i>> {
+public class D03 extends PuzzleSolverV2<Set<Vector2i>> {
 
     @Override
-    public Set<Vector2i> parseInput() {
+    public Set<Vector2i> parseInput(List<String> data) {
         var trees = new HashSet<Vector2i>();
-        var data = InputUtil.getInput(2026, 3);
         for (var y = 0; y < data.size(); y++) {
             var row = data.get(y);
             for (var x = 0; x < row.length(); x++) {
