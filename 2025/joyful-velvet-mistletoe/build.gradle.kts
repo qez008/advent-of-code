@@ -20,4 +20,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
     // https://mvnrepository.com/artifact/org.ojalgo/ojalgo
     implementation("org.ojalgo:ojalgo:56.1.1")
+
+    // Source: https://mvnrepository.com/artifact/org.joml/joml
+    implementation("org.joml:joml:1.10.9")
 }
