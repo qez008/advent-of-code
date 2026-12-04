@@ -13,12 +13,12 @@ public class D04 extends PuzzleSolverV2<List<String>> {
 
     @Override
     public long part1(List<String> barcodes) {
-        return barcodes.stream().map(this::findMinInstruction).reduce(Integer::sum).orElseThrow();
+        return barcodes.stream().mapToLong(this::findMinInstruction).sum();
     }
 
     @Override
     public long part2(List<String> barcodes) {
-        return findMinInstruction(barcodes.stream().reduce("", String::concat));
+        return findMinInstruction(String.join("", barcodes));
     }
 
     private int findMinInstruction(String barcode) {
