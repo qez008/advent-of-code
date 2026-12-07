@@ -47,14 +47,14 @@ class D06 extends PuzzleSolverV2<Graph<String, DefaultEdge>> {
     }
 
     @Override
-    public long part1(Graph<String, DefaultEdge> graph) {
+    public Object part1(Graph<String, DefaultEdge> graph) {
         GraphMeasurer<String, DefaultEdge> measurer = new GraphMeasurer<>(graph);
         Set<String> centerNodes = measurer.getGraphCenter();
         return Integer.parseInt(centerNodes.stream().findAny().get());
     }
 
     @Override
-    public long part2(Graph<String, DefaultEdge> graph) {
+    public Object part2(Graph<String, DefaultEdge> graph) {
         var corners = new ArrayList<String>();
         for (var v : graph.vertexSet()) {
             if (graph.degreeOf(v) == 2) {

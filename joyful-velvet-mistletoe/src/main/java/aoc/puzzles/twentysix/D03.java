@@ -26,12 +26,12 @@ public class D03 extends PuzzleSolverV2<Set<Vector2i>> {
     }
 
     @Override
-    public long part1(Set<Vector2i> trees) {
+    public Object part1(Set<Vector2i> trees) {
         return countSquares(trees, dt -> dt.x < 1 || dt.y != 0);
     }
 
     @Override
-    public long part2(Set<Vector2i> trees) {
+    public Object part2(Set<Vector2i> trees) {
         return countSquares(trees, dt -> dt.x < 1 || dt.y < 0);
     }
 

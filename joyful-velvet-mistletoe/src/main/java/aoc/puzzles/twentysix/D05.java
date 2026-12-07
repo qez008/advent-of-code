@@ -19,14 +19,14 @@ public class D05 extends PuzzleSolverV2<List<String>> {
     }
 
     @Override
-    public long part1(List<String> operations) {
+    public Object part1(List<String> operations) {
         var numbers = new TreeSet<Integer>();
         p1Rec(0, operations, numbers, 0);
         return numbers.stream().reduce(0, Integer::sum);
     }
 
     @Override
-    public long part2(List<String> operations) {
+    public Object part2(List<String> operations) {
         var numbers = new TreeSet<Integer>();
         p2Rec(0, operations, numbers);
         return numbers.stream().reduce(0, Integer::sum);

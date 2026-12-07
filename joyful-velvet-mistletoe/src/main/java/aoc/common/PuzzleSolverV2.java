@@ -7,9 +7,9 @@ public abstract class PuzzleSolverV2<Input> {
 
     public abstract Input parseInput(List<String> input);
 
-    public abstract long part1(Input input);
+    public abstract Object part1(Input input);
 
-    public abstract long part2(Input input);
+    public abstract Object part2(Input input);
 
     void main() {
         var year = switch (getClass().getPackageName()) {
