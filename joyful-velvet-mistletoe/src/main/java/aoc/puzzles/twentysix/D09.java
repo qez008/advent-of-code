@@ -6,19 +6,13 @@ import org.jgrapht.Graphs;
 import org.jgrapht.alg.connectivity.ConnectivityInspector;
 import org.jgrapht.graph.DefaultEdge;
 import org.jgrapht.graph.SimpleGraph;
-import org.joml.Vector2i;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Stream;
+import java.util.TreeSet;
 
 class D09 extends PuzzleSolverV2<D09.Board> {
-
-    private static final List<Character> LEFT_CONNECTIONS = List.of('-', 'L', 'F');
-    private static final List<Character> RIGHT_CONNECTIONS = List.of('-', '7', 'J');
-    private static final List<Character> UP_CONNECTIONS = List.of('|', '7', 'F');
-    private static final List<Character> DOWN_CONNECTIONS = List.of('|', 'L', 'J');
 
     private static final String SMALL_PRINT_TEST = """
             F-7
@@ -62,21 +56,21 @@ class D09 extends PuzzleSolverV2<D09.Board> {
 
     @Override
     public Object part1(Board board) {
-        var changes = -1;
-        while (changes != 0) {
+        int changes;
+        do {
             changes = 0;
             for (var i = 0; i < board.n; i++) {
                 for (var j = 0; j < board.m; j++) {
-                    changes += fixTrivial(i, j, board) + fixConnection(i, j, board);
+                    changes += fix(i, j, board);
                 }
             }
-        }
+        } while (changes != 0);
         return board.sum();
     }
 
     @Override
     public Object part2(Board board) {
-        var graph = new SimpleGraph<>(DefaultEdge.class);
+        Graph<Integer, DefaultEdge> graph = new SimpleGraph<>(DefaultEdge.class);
         for (var i = 0; i < board.n; i++) {
             for (var j = 0; j < board.m; j++) {
                 if (board.get(i, j) == '#') {
@@ -85,191 +79,193 @@ class D09 extends PuzzleSolverV2<D09.Board> {
                 graph.addVertex(index(i, j, board.m));
             }
         }
+        addExistingEdges(graph, board);
+        int[] end = new int[board.n * board.m];
+        var open = new TreeSet<Integer>();
+        for (int v : graph.vertexSet()) {
+            if (graph.degreeOf(v) < 2) {
+                end[v] = pathEnd(graph, v);
+                open.add(v);
+            }
+        }
+        var result = completeLoop(graph, board, end, open);
+        if (!result) {
+            throw new IllegalStateException("No single loop found");
+        }
+        board.fillBoard(graph);
+        return board.sum();
+    }
+
+    private static void addExistingEdges(Graph<Integer, DefaultEdge> graph, Board board) {
         for (var i = 0; i < board.n; i++) {
             for (var j = 0; j < board.m; j++) {
                 switch (board.get(i, j)) {
                     case '-' -> {
-                        graph.addEdge(index(i, j, board.m), index(i, j - 1, board.m));
-                        graph.addEdge(index(i, j, board.m), index(i, j + 1, board.m));
+                        connect(graph, board, i, j, i, j - 1);
+                        connect(graph, board, i, j, i, j + 1);
                     }
                     case '7' -> {
-                        graph.addEdge(index(i, j, board.m), index(i, j - 1, board.m));
-                        graph.addEdge(index(i, j, board.m), index(i + 1, j, board.m));
+                        connect(graph, board, i, j, i, j - 1);
+                        connect(graph, board, i, j, i + 1, j);
                     }
                     case '|' -> {
-                        graph.addEdge(index(i, j, board.m), index(i - 1, j, board.m));
-                        graph.addEdge(index(i, j, board.m), index(i + 1, j, board.m));
+                        connect(graph, board, i, j, i - 1, j);
+                        connect(graph, board, i, j, i + 1, j);
                     }
                     case 'J' -> {
-                        graph.addEdge(index(i, j, board.m), index(i - 1, j, board.m));
-                        graph.addEdge(index(i, j, board.m), index(i, j - 1, board.m));
+                        connect(graph, board, i, j, i - 1, j);
+                        connect(graph, board, i, j, i, j - 1);
                     }
                     case 'L' -> {
-                        graph.addEdge(index(i, j, board.m), index(i - 1, j, board.m));
-                        graph.addEdge(index(i, j, board.m), index(i, j + 1, board.m));
+                        connect(graph, board, i, j, i - 1, j);
+                        connect(graph, board, i, j, i, j + 1);
                     }
                     case 'F' -> {
-                        graph.addEdge(index(i, j, board.m), index(i, j + 1, board.m));
-                        graph.addEdge(index(i, j, board.m), index(i + 1, j, board.m));
+                        connect(graph, board, i, j, i, j + 1);
+                        connect(graph, board, i, j, i + 1, j);
                     }
                 }
             }
         }
-        completeLoop(graph, board);
-        board.fillBoard(graph);
-        board.print();
-        return board.sum();
+    }
+
+    private static void connect(Graph<Integer, DefaultEdge> graph, Board board, int i, int j, int ni, int nj) {
+        if (!board.inBounds(ni, nj) || board.get(ni, nj) == '#') {
+            throw new IllegalStateException("Tile at (" + i + ", " + j + ") points off the board or into #");
+        }
+        graph.addEdge(index(i, j, board.m), index(ni, nj, board.m));
     }
 
     static int index(int i, int j, int m) {
         return i * m + j;
     }
 
-    private int fixTrivial(int i, int j, Board board) {
-        if (board.array[index(i, j, board.m)] != '.') {
-            return 0;
-        }
-        var up = Optional
-                .of(new Vector2i(j, i - 1))
-                .filter(board::inBounds)
-                .filter(p -> List.of('7', 'F', '|', '.').contains(board.array[index(p.y, p.x, board.m)]));
-
-        var down = Optional
-                .of(new Vector2i(j, i + 1))
-                .filter(board::inBounds)
-                .filter(p -> List.of('L', 'J', '|', '.').contains(board.array[index(p.y, p.x, board.m)]));
-
-        var left = Optional
-                .of(new Vector2i(j - 1, i))
-                .filter(board::inBounds)
-                .filter(p -> List.of('L', 'F', '-', '.').contains(board.array[index(p.y, p.x, board.m)]));
-
-        var right = Optional
-                .of(new Vector2i(j + 1, i))
-                .filter(board::inBounds)
-                .filter(p -> List.of('7', 'J', '-', '.').contains(board.array[index(p.y, p.x, board.m)]));
-
-        var possibleConnections = Stream
-                .of(up, down, left, right)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .toList();
-
-        if (i == 0 && j == 0) {
-            IO.println(possibleConnections);
-        }
-
-        if (possibleConnections.size() != 2) {
-            return 0;
-        }
-        var a = possibleConnections.getFirst();
-        var b = possibleConnections.getLast();
-        var dx = b.x - a.x;
-        var dy = b.y - a.y;
-        char c;
-        if (dx == 0) {
-            c = '|';
-        } else if (dy == 0) {
-            c = '-';
-        } else if (dx < 0) {
-            c = dy < 0 ? '7' : 'J';
-        } else {
-            c = dy < 0 ? 'F' : 'L';
-        }
-        board.set(i, j, c);
-        return 1;
-    }
-
-    private int fixConnection(int i, int j, Board board) {
+    private int fix(int i, int j, Board board) {
         if (board.get(i, j) != '.') {
             return 0;
         }
-        var left = new Vector2i(j - 1, i);
-        var right = new Vector2i(j + 1, i);
-        var up = new Vector2i(j, i - 1);
-        var down = new Vector2i(j, i + 1);
+        boolean up = connects(board, i - 1, j, "|7F");
+        boolean down = connects(board, i + 1, j, "|LJ");
+        boolean left = connects(board, i, j - 1, "-LF");
+        boolean right = connects(board, i, j + 1, "-7J");
 
-        if (board.inBounds(left) && LEFT_CONNECTIONS.contains(board.get(left))) {
-            if (board.inBounds(right) && RIGHT_CONNECTIONS.contains(board.get(right))) {
-                board.set(i, j, '-');
-                return 1;
-            }
-            if (board.inBounds(down) && DOWN_CONNECTIONS.contains(board.get(down))) {
-                board.set(i, j, '7');
-                return 1;
-            }
-            if (board.inBounds(up) && UP_CONNECTIONS.contains(board.get(up))) {
-                board.set(i, j, 'J');
-                return 1;
-            }
+        if (count(up, down, left, right) != 2) {
+            up |= isOpen(board, i - 1, j);
+            down |= isOpen(board, i + 1, j);
+            left |= isOpen(board, i, j - 1);
+            right |= isOpen(board, i, j + 1);
         }
-        if (board.inBounds(down) && DOWN_CONNECTIONS.contains(board.get(down))) {
-            if (board.inBounds(up) && UP_CONNECTIONS.contains(board.get(up))) {
-                board.set(i, j, '|');
-                return 1;
-            }
-            if (board.inBounds(right) && RIGHT_CONNECTIONS.contains(board.get(right))) {
-                board.set(i, j, 'F');
-                return 1;
-            }
+        if (count(up, down, left, right) != 2) {
+            return 0;
         }
-        if (board.inBounds(up) && UP_CONNECTIONS.contains(board.get(up))) {
-            if (board.inBounds(right) && RIGHT_CONNECTIONS.contains(board.get(right))) {
-                board.set(i, j, 'L');
-                return 1;
-            }
-        }
-        return 0;
+        board.set(i, j, Board.tile(up, down, left, right));
+        return 1;
     }
 
-    private boolean completeLoop(Graph<Object, DefaultEdge> graph, Board board) {
-        Object best = null;
+    private boolean connects(Board board, int i, int j, String tiles) {
+        return board.inBounds(i, j) && tiles.indexOf(board.get(i, j)) >= 0;
+    }
+
+    private boolean isOpen(Board board, int i, int j) {
+        return board.inBounds(i, j) && board.get(i, j) == '.';
+    }
+
+    private int count(boolean... values) {
+        int c = 0;
+        for (boolean v : values) {
+            if (v) {
+                c++;
+            }
+        }
+        return c;
+    }
+
+    private boolean completeLoop(Graph<Integer, DefaultEdge> graph, Board board, int[] end, TreeSet<Integer> open) {
+        Integer best = null;
         List<Integer> bestOptions = null;
 
-        for (var v : graph.vertexSet()) {
+        for (var v : open) {
             var required = 2 - graph.degreeOf(v);
-            if (required <= 0) continue;
-
-            var options = freeNeighbours((Integer) v, graph, board);
-            if (options.isEmpty()) return false;
-
+            var options = freeNeighbours(v, graph, board);
+            if (options.size() < required) {
+                return false;
+            }
             if (best == null || options.size() < bestOptions.size()) {
                 best = v;
                 bestOptions = options;
+                if (options.size() == 1) {
+                    break;
+                }
             }
         }
 
         if (best == null) {
-            return graph.edgeSet().size() == graph.vertexSet().size();
+            return graph.edgeSet().size() == graph.vertexSet().size()
+                    && new ConnectivityInspector<>(graph).isConnected();
         }
 
         for (var w : bestOptions) {
-            boolean connected = new ConnectivityInspector<>(graph).pathExists(best, w);
-            boolean lastEdge = (graph.edgeSet().size() + 1 == graph.vertexSet().size());
-            if (connected && !lastEdge) {
+            // best and w have degree < 2, so they are path ends; same path iff w is best's other end
+            boolean closes = end[best] == w;
+            boolean lastEdge = graph.edgeSet().size() + 1 == graph.vertexSet().size();
+            if (closes && !lastEdge) {
                 continue;
             }
+            int a = end[best], b = end[w];
             graph.addEdge(best, w);
-            if (completeLoop(graph, board)) {
+            end[a] = b;
+            end[b] = a;
+            if (graph.degreeOf(best) == 2) {
+                open.remove(best);
+            }
+            if (graph.degreeOf(w) == 2) {
+                open.remove(w);
+            }
+            if (completeLoop(graph, board, end, open)) {
                 return true;
             }
             graph.removeEdge(best, w);
+            end[a] = best;
+            end[b] = w;
+            open.add(best);
+            open.add(w);
         }
 
         return false;
     }
 
-    private List<Integer> freeNeighbours(Integer v, Graph<Object, DefaultEdge> graph, Board board) {
-        var i = v / board.m;
-        var j = v % board.m;
-        return Stream
-                .of(new Vector2i(j + 1, i), new Vector2i(j - 1, i), new Vector2i(j, i + 1), new Vector2i(j, i - 1))
-                .filter(board::inBounds)
-                .filter(p -> board.get(p) != '#')
-                .map(pos -> index(pos.y, pos.x, board.m))
-                .filter(u -> graph.degreeOf(u) < 2)
-                .filter(u -> !graph.containsEdge(u, v))
-                .toList();
+    private static int pathEnd(Graph<Integer, DefaultEdge> graph, int start) {
+        int prev = -1, cur = start;
+        while (true) {
+            int next = -1;
+            for (int u : Graphs.neighborListOf(graph, cur)) {
+                if (u != prev) {
+                    next = u;
+                    break;
+                }
+            }
+            if (next == -1) {
+                return cur;
+            }
+            prev = cur;
+            cur = next;
+        }
+    }
+
+    private List<Integer> freeNeighbours(int v, Graph<Integer, DefaultEdge> graph, Board board) {
+        int i = v / board.m, j = v % board.m;
+        var result = new ArrayList<Integer>();
+        for (int[] d : new int[][]{{0, 1}, {0, -1}, {1, 0}, {-1, 0}}) {
+            int ni = i + d[0], nj = j + d[1];
+            if (!board.inBounds(ni, nj) || board.get(ni, nj) == '#') {
+                continue;
+            }
+            int u = index(ni, nj, board.m);
+            if (graph.degreeOf(u) < 2 && !graph.containsEdge(u, v)) {
+                result.add(u);
+            }
+        }
+        return result;
     }
 
     record Board(int n, int m, char[] array) {
@@ -285,20 +281,12 @@ class D09 extends PuzzleSolverV2<D09.Board> {
             return array[index(i, j, m)];
         }
 
-        char get(Vector2i pos) {
-            return get(pos.y, pos.x);
-        }
-
         void set(int i, int j, char value) {
             array[index(i, j, m)] = value;
         }
 
         boolean inBounds(int i, int j) {
             return 0 <= i && i < n && 0 <= j && j < m;
-        }
-
-        boolean inBounds(Vector2i pos) {
-            return inBounds(pos.y, pos.x);
         }
 
         public long sum() {
@@ -320,28 +308,43 @@ class D09 extends PuzzleSolverV2<D09.Board> {
             return sum;
         }
 
-        public void fillBoard(Graph<Object, DefaultEdge> graph) {
-            for (var o : graph.vertexSet()) {
-                int v = (int) o;
+        public void fillBoard(Graph<Integer, DefaultEdge> graph) {
+            for (int v : graph.vertexSet()) {
                 boolean n = false, s = false, w = false, e = false;
-                for (Object x : Graphs.neighborListOf(graph, v)) {
-                    int u = (int) x;
-                    if (u == v - m) n = true;
-                    else if (u == v + m) s = true;
-                    else if (u == v - 1) w = true;
-                    else if (u == v + 1) e = true;
+                for (int u : Graphs.neighborListOf(graph, v)) {
+                    if (u == v - m) {
+                        n = true;
+                    } else if (u == v + m) {
+                        s = true;
+                    } else if (u == v - 1) {
+                        w = true;
+                    } else if (u == v + 1) {
+                        e = true;
+                    }
                 }
                 array[v] = tile(n, s, w, e);
             }
         }
 
         private static char tile(boolean n, boolean s, boolean w, boolean e) {
-            if (n && s) return '|';
-            if (w && e) return '-';
-            if (s && e) return 'F';
-            if (s && w) return '7';
-            if (n && w) return 'J';
-            if (n && e) return 'L';
+            if (n && s) {
+                return '|';
+            }
+            if (w && e) {
+                return '-';
+            }
+            if (s && e) {
+                return 'F';
+            }
+            if (s && w) {
+                return '7';
+            }
+            if (n && w) {
+                return 'J';
+            }
+            if (n && e) {
+                return 'L';
+            }
             throw new IllegalStateException("Cell does not have exactly 2 connections");
         }
     }
